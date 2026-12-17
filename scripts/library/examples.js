@@ -148,6 +148,15 @@ async function main() {
             const own = {};
             const other = {};
             Object.entries(typeof part.modifiers === 'object' ? part.modifiers : {}).forEach(([name, value]) => {
+                const start = value && value.start !== undefined && Number.isFinite(Number(value.start)) && core.getAttributeMeta(node, 'start_' + name) &&
+                    Object.keys(value).every(key => key === 'start' || key === 'fixed') && /^(true|false|undefined)$/.test(value.fixed);
+                if (start) {
+                    own['start_' + name] = Number(value.start);
+                    if (value.fixed !== undefined) {
+                        own['fixed_' + name] = value.fixed === 'true';
+                    }
+                    return;
+                }
                 const meta = !['name', 'size', 'prefixes', 'modifiers', 'description'].includes(name) && core.getAttributeMeta(node, name);
                 const plain = typeof value !== 'object' ? String(value) : undefined;
                 const typed = !meta || plain === undefined ? undefined : (meta.type === 'boolean' ? {true: true, false: false}[plain] :

@@ -19,6 +19,7 @@ node scripts/library/examples.js ../msl          # out/Examples.webgmex, out/exa
 - **Arrays of ports** have a `size` (such as `nin`), a wire has `srcIndex` and `dstIndex`. Ports a parameter can switch off are `conditional`.
 - **Parameters** have their unit and default. `ModelicaCodeGenerator` writes only those set on the part, plus `modifiers`, `prefixes`
   (such as `inner`) and the `declarations` of the model.
+- **Starting values**: capacitors, inductors, inertias, masses and heat capacitors have `start_v`, `fixed_v` and the like, which are written as `v(start = 5, fixed = true)`.
 - **Examples**: of 548 in the library, 240 come back from the studio's code generator the same as the original, compared by OpenModelica after expanding both to
   single equations, with all values. The others are left out: 181 use parts of their own, 37 differ (equations of their own,
   `final` values, or values that depend on the model's name), 47 change what they inherit, 27 use names relative to their package, 16 other.

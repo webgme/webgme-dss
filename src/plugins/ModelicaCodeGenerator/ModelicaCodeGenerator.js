@@ -191,6 +191,7 @@
             // A part with a Library attribute knows the defaults of Modelica, so only values that were set are written.
             const onlySet = !!core.getAttribute(node, 'Library');
             const own = core.getOwnAttributeNames(node);
+            const starts = {};
 
             // 5) Extract the data we need from the components.
             componentData.URI = core.getAttribute(node, 'ModelicaURI');
@@ -200,13 +201,20 @@
                 const meta = core.getAttributeMeta(node, attrName);
                 if (['name', 'prefixes', 'size'].indexOf(attrName) === -1 && meta && !meta.readonly &&
                     (!onlySet || own.indexOf(attrName) !== -1)) {
+                    const quantity = /^(?:start|fixed)_(\w+)$/.exec(attrName);
                     if (attrName === 'modifiers') {
                         componentData.modifiers = core.getAttribute(node, attrName) || '';
+                    } else if (onlySet && quantity) {
+                        // The value at the start: v(start = 5, fixed = true).
+                        starts[quantity[1]] = `${quantity[1]}(${['start', 'fixed'].filter(word => own.indexOf(`${word}_${quantity[1]}`) !== -1)
+                            .map(word => `${word} = ${core.getAttribute(node, `${word}_${quantity[1]}`)}`).join(', ')})`;
                     } else {
                         componentData.parameters[attrName] = core.getAttribute(node, attrName);
                     }
                 }
             });
+            componentData.modifiers = Object.keys(starts).map(name => starts[name]).concat(componentData.modifiers || []).join(', ');
+
             // 6) Push the data to the components array.
             modelJson.components.push(componentData);
         }

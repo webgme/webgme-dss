@@ -15,6 +15,12 @@ const library = require('./out/library.json');
 const SEED = path.join(__dirname, '../../src/seeds/Modelica/ModelicaBaseSeed.webgmex');
 // Concepts of the base seed that the library now describes in another way: arrays of ports have a size instead.
 const DROPPED = ['RealVectorInput', 'IntegerVectorInput', 'BooleanVectorInput', 'Mechanical_Frame', 'MechanicalConnection', 'Mechanical_FlangeWithBearing'];
+// Quantities whose value at the start can be set on the part. Others can still be set in `modifiers`.
+const STARTS = {
+    'Modelica.Electrical.Analog.Basic.Capacitor': ['v'], 'Modelica.Electrical.Analog.Basic.Inductor': ['i'],
+    'Modelica.Mechanics.Rotational.Components.Inertia': ['phi', 'w'], 'Modelica.Mechanics.Translational.Components.Mass': ['s', 'v'],
+    'Modelica.Thermal.HeatTransfer.Components.HeatCapacitor': ['T']
+};
 const digest = name => crypto.createHash('sha1').update(name).digest();
 const relid = name => digest(name).toString('base64').replace(/[^A-Za-z0-9]/g, '').slice(0, 7);
 const guid = name => digest('guid ' + name).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*/, '$1-$2-$3-$4-$5');
@@ -109,6 +115,10 @@ async function main() {
             }
             const {name, type, description, unit, value} = parameter;
             declare(node, name, Object.assign({type, description, unit}, parameter.enum && parameter.enum.includes(value) ? {enum: parameter.enum} : {}), value);
+        });
+        (STARTS[part.name] || []).forEach(name => {
+            declare(node, 'start_' + name, {type: 'float', description: 'Value of ' + name + ' at the start'}, 0);
+            declare(node, 'fixed_' + name, {type: 'boolean', description: 'Whether ' + name + ' has exactly this value at the start; otherwise it is a guess'}, false);
         });
         part.ports.forEach((port, i) => {
             const child = core.createNode({parent: node, base: concept[port.type], relid: relid(port.name), guid: guid(part.name + ' ' + port.name)});

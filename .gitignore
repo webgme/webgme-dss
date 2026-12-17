@@ -48,3 +48,6 @@ public/**/*.js
 public/**/*.css
 public/**/*.svg
 public/**/*.map
+
+# made by scripts/library/export.js, seed.js and examples.js
+scripts/library/out

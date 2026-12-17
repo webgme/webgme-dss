@@ -41,8 +41,8 @@ For more details about the application a paper was published under [Modelica on 
     ![domains](images/domains.PNG "Add more domains as needed")
 
 ### Disclaimer
-In its current state this application only supports a subset of Modelica in
-terms of range of handpicked domains from [Modelica Standard Library](https://github.com/modelica/ModelicaStandardLibrary).
+In its current state this application only supports a subset of Modelica: the parts of 21 domains of the
+[Modelica Standard Library](https://github.com/modelica/ModelicaStandardLibrary) 4.1.0 (see [scripts/library](scripts/library/README.md)).
 Modification of some parameter types such as `packages`, `maps`, `tables`, etc. are not supported.
 The current support is however more than sufficient for getting familiar with the component-based
 features of Modelica and to compose actual cyber-physical systems from the curated domains.

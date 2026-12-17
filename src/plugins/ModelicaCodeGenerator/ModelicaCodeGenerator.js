@@ -66,6 +66,9 @@
         function getMoFileContent(modelJson) {
             // TODO: This string concatenation should be changed (it's from the MIC class demo)..
             let moFile = 'model ' + modelJson.name;
+            if (modelJson.declarations) {
+                moFile += '\n  ' + modelJson.declarations.trim().replace(/\n/g, '\n  ');
+            }
             // 11) Using the modelJson data that we built up we extract the data for the modelica
             //     code and build up the code.
 
@@ -85,7 +88,7 @@
                 })
                 .forEach((data) => {
                     const params = Object.keys(data.parameters);
-                    moFile += '\n  ' + data.URI + ' ' + data.name;
+                    moFile += '\n  ' + (data.prefixes ? data.prefixes + ' ' : '') + data.URI + ' ' + data.name + (data.size ? `[${data.size}]` : '');
                     if (params.length > 0) {
                         moFile += '(';
                         params.map((p, idx) => {
@@ -171,6 +174,7 @@
 
         const modelJson = {
             name: '',
+            declarations: core.getAttribute(activeNode, 'declarations') || '',
             components: [],
             connections: [],
         };
@@ -181,14 +185,21 @@
                 name: '',
                 parameters: {},
                 modifiers: '',
+                prefixes: core.getAttribute(node, 'prefixes') || '',
+                size: core.getAttribute(node, 'size') || '',
             };
+            // A part with a Library attribute knows the defaults of Modelica, so only values that were set are written.
+            const onlySet = !!core.getAttribute(node, 'Library');
+            const own = core.getOwnAttributeNames(node);
 
             // 5) Extract the data we need from the components.
             componentData.URI = core.getAttribute(node, 'ModelicaURI');
             componentData.name = core.getAttribute(node, 'name');
 
             core.getAttributeNames(node).forEach((attrName) => {
-                if (attrName !== 'name' && !core.getAttributeMeta(node, attrName).readonly) {
+                const meta = core.getAttributeMeta(node, attrName);
+                if (['name', 'prefixes', 'size'].indexOf(attrName) === -1 && meta && !meta.readonly &&
+                    (!onlySet || own.indexOf(attrName) !== -1)) {
                     if (attrName === 'modifiers') {
                         componentData.modifiers = core.getAttribute(node, attrName) || '';
                     } else {
@@ -222,8 +233,10 @@
                 const srcParent = core.getParent(srcNode);
                 const dstParent = core.getParent(dstNode);
 
-                connData.src = core.getAttribute(srcParent, 'name') + '.' + core.getAttribute(srcNode, 'name');
-                connData.dst = core.getAttribute(dstParent, 'name') + '.' + core.getAttribute(dstNode, 'name');
+                connData.src = core.getAttribute(srcParent, 'name') + '.' + core.getAttribute(srcNode, 'name') +
+                    (core.getAttribute(node, 'srcIndex') || '');
+                connData.dst = core.getAttribute(dstParent, 'name') + '.' + core.getAttribute(dstNode, 'name') +
+                    (core.getAttribute(node, 'dstIndex') || '');
             }
         }
 

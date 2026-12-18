@@ -11,6 +11,10 @@ config.seedProjects.defaultProject = 'Modelica';
 config.plugin.allowServerExecution = true;
 config.plugin.SystemSimulator = {
     simulationTool: 'Only Code Generation',
+    // The version of the Modelica Standard Library the seed was made from; simulations load the same one.
+    mslVersion: require('../src/seeds/Modelica/metadata.json').MSL_version,
+    // Results larger than this (bytes of CSV) are attached for download but not read for plotting.
+    maxResultSize: 100e6,
 };
 
 config.plugin.ModiaCodeGenerator = {

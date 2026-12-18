@@ -6,7 +6,7 @@ top [WebGME](https://webgme.org) that provides a git-like centralized model stor
 change is efficiently stored as commit inside a [mongodb database](https://www.mongodb.com/).
 
 In the current stage it supports simulation of the Modelica models using
- either [JModelica.org](https://jmodelica.org/) or [OpenModelica](https://openmodelica.org/).
+[OpenModelica](https://openmodelica.org/) (1.27.1, with the Modelica Standard Library 4.1.0; see `DockerfileOM`).
 
 For more details about the application a paper was published under [Modelica on the Web](https://www.modelica.org/events/modelica2018Americas/preliminary-program/166522_Modelica_Proceedings_v2.pdf)
 (page 220).
@@ -28,7 +28,7 @@ For more details about the application a paper was published under [Modelica on 
 
     ![repository](images/repository.PNG "The history log of a project with all details exposed")
 
-* Simulate the Modelica models using the stable open source tools [JModelica.org](https://jmodelica.org/) and/or [OpenModelica](https://openmodelica.org/). As the simulation progresses on the server the output is transmitted to the end-user via websockets.
+* Simulate the Modelica models using the open source tool [OpenModelica](https://openmodelica.org/). As the simulation progresses on the server the output is transmitted to the end-user via websockets.
 
     ![simulation_feedback](images/simulation_feedback.PNG "Instance simulation feedback from the server")
 
@@ -49,8 +49,11 @@ features of Modelica and to compose actual cyber-physical systems from the curat
 
 ## Starting the application using docker-compose
 With a single command (granted docker and docker-compose are installed)
-you can try out the application with [JModelica.org](https://jmodelica.org/)
- as simulation backend.
+you can try out the application with [OpenModelica](https://openmodelica.org/)
+ as simulation backend. The worker image (`DockerfileOM`) has OpenModelica 1.27.1 and OpenModelica's copy of the
+Modelica Standard Library 4.1.0, the version the seed is made from; simulations load that version
+(`config.plugin.SystemSimulator.mslVersion`, read from `src/seeds/Modelica/metadata.json`). `DockerfileJMod` is no longer
+maintained (JModelica.org has not been open source since 2019, and its image has library 3.2.2).
 
 Clone this repo:
 ```
@@ -62,6 +65,7 @@ Build images and start containers:
 docker-compose up -d
 ```
 
+MongoDB is pinned to 4.4: the driver of webgme-engine 2.22 cannot talk to MongoDB 6 or later.
 Note that with the supplied compose files database files and artifacts are persisted
 inside the containers, so launching a new container will wipe out the files.
 
@@ -69,6 +73,7 @@ inside the containers, so launching a new container will wipe out the files.
 
 #### Dependencies
 To run the server application on a local machine first install nodejs and mongodb
+ - The dependencies in `package-lock.json` date from 2018 and run on Node 10 (`nvm install 10`); newer Node versions are not tested.
  - For windows downloading the LTS from [nodejs.org](https://nodejs.org/en/) is a viable solution for linux [nvm](https://github.com/creationix/nvm) is recommended.
  - WebGME uses mongodb as model storage and works well with the [community-edition](https://www.mongodb.com/download-center#community).
  - In addition you'll need [git](https://git-scm.com/) to clone this repo and for installing some of the node_modules.
@@ -111,8 +116,5 @@ npm start
 It will print out the url (by default localhost:8888)
 
 ### Creating the Modelica Seed
- 1. Follow the instructions in /scripts/py_modelica_exporter/README.md to generate `components.json`
- 2. From `src/common/` run `node preprocessComponents.js` (it consumes `components.json` from step one)
-    - If the PortMapping does not exist - the `ModelicaBaseSeed` and `metadata.json` need to be updated
- 3. Create a project from the ModelicaBaseSeed name it e.g. `SeedProject`
- 4. From root of repo run: `node node_modules\webgme-engine\src\bin\run_plugin.js SeedCreator SeedProject`
+See [scripts/library/README.md](scripts/library/README.md): the seed is made from a release of the Modelica Standard Library
+with OpenModelica. (The steps with `scripts/py_modelica_exporter` and `SeedCreator` are those of 2018.)

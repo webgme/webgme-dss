@@ -129,6 +129,8 @@ define([
             const scriptData = {
                 modelName: modelName,
                 stopTime: config.stopTime,
+                // The version of the Modelica Standard Library the seed was made from; the simulation must load the same one.
+                mslVersion: self.gmeConfig.plugin.SystemSimulator.mslVersion,
             };
 
             const mosScript = ejs.render(SIMULATE_MOS_TEMPLATE, scriptData);
@@ -210,6 +212,14 @@ define([
                                 csvFileName: path.join(simOutputDir, `${modelName}_res.csv`)
                             });
                         } else {
+                            // The result is read whole into memory to be plotted. A model meant to run for nanoseconds,
+                            // simulated for seconds, can write gigabytes; the CSV is then only attached for download.
+                            const csvSize = fs.statSync(path.join(simOutputDir, `${modelName}_res.csv`)).size;
+                            const maxSize = self.gmeConfig.plugin.SystemSimulator.maxResultSize;
+                            if (csvSize > maxSize) {
+                                throw new Error(`The result is too large to plot (${Math.round(csvSize / 1e6)} MB, ` +
+                                    `at most ${Math.round(maxSize / 1e6)} MB): use a shorter stop time, or download the CSV.`);
+                            }
                             deferred.resolve({
                                 resultFileName: generateInfoFile(path.join(simOutputDir, modelName)),
                                 csvFileName: path.join(simOutputDir, `${modelName}_res.csv`)
@@ -219,6 +229,7 @@ define([
                         if (err.code === 'ENOENT') {
                             err = new Error('No simulation results were generated');
                         }
+                        atOutput({err: true, output: err.message + '\n'});
 
                         deferred.resolve({err: err});
                     }

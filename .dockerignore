@@ -1,0 +1,8 @@
+.git
+node_modules
+blob-local-storage
+outputs
+scripts/library/out
+scripts/py_modelica_exporter
+server.log
+deployment/.vagrant

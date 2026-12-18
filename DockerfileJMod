@@ -1,3 +1,5 @@
+# Not maintained: JModelica.org stopped being open source in 2019, and this image has the Modelica Standard Library 3.2.2,
+# not 4.1.0, which the seed is made from. docker-compose.yml uses DockerfileOM.
 FROM michaelwetter/ubuntu-1604_jmodelica_trunk:latest
 # Note jmodlica python "env" is located at /usr/local/JModelica/bin/jm_python.sh
 

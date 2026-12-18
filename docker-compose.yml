@@ -29,7 +29,8 @@ services:
       - database
       - workers
   mongo:
-    image: mongo
+    # The MongoDB driver of webgme-engine 2.22 (mongodb 2.2) cannot talk to MongoDB 6 or later.
+    image: mongo:4.4
     # ports:
     #  - 27017:27017
     # volumes:
@@ -40,7 +41,7 @@ services:
     image: dss-worker
     build:
       context: .
-      dockerfile: DockerfileJMod
+      dockerfile: DockerfileOM
     command: ["cat", "/dev/null"] # A no-op command so the image is built.
     environment:
       - NODE_ENV=dockercompose

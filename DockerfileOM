@@ -1,36 +1,33 @@
-# This will build the necessary webgme needed for running the SystemSimulator plugin with OpenModelica
-# as simulation tool.
+# The worker that runs SystemSimulator with OpenModelica: OpenModelica 1.27.1, the Modelica Standard Library 4.1.0
+# (the version of the studio's seed, see scripts/library/README.md) and the studio's node modules.
 #
-# 1. Copy this file to the root of your webgme repository (a clean copy, no node_modules, blobstorage etc.)
-# 2. Build the image
-#     $ docker build -f DockerfileOM -t webgme-dss-worker .
+#     docker build -f DockerfileOM -t webgme-dss-worker .
+#
+# The library comes from OpenModelica's package manager, which brings the copy of ModelicaServices patched for
+# OpenModelica (its version reads 4.1.0+maint.om). It is installed once, at build time; the worker needs no network when it runs.
+FROM openmodelica/openmodelica:v1.27.1-minimal
 
-# https://github.com/nodejs/docker-node/blob/25f26146ac5b9f74add731b0b078e34411ae5831/8/Dockerfile
-FROM node:dubnium
+# The studio's dependencies are those of 2018 (package-lock.json) and run on Node 10. Raise this with them.
+ARG NODE_VERSION=10.24.1
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl git python2 \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz | tar -xJ -C /usr/local --strip-components=1
 
-RUN mkdir /usr/app
+ARG MSL_VERSION=4.1.0
+# OpenModelica 1.27 reads OPENMODELICALIBRARY; it ignores MODELICAPATH in the environment.
+ENV OPENMODELICALIBRARY=/usr/local/share/omlibrary
+RUN mkdir -p $OPENMODELICALIBRARY \
+    && printf 'installPackage(Modelica, "%s", exactMatch = true); getErrorString();\n' "$MSL_VERSION" > /tmp/install.mos \
+    && HOME=/tmp/omhome OPENMODELICALIBRARY=/tmp/omhome/.openmodelica/libraries omc /tmp/install.mos \
+    && cp -r /tmp/omhome/.openmodelica/libraries/* $OPENMODELICALIBRARY/ \
+    && chmod -R a+rX $OPENMODELICALIBRARY \
+    && rm -rf /tmp/omhome /tmp/install.mos \
+    && printf 'loadModel(Modelica, {"%s"}); getErrorString(); getVersion(Modelica);\n' "$MSL_VERSION" > /tmp/check.mos \
+    && omc /tmp/check.mos | tee /dev/stderr | grep -q "\"$MSL_VERSION\"" && rm /tmp/check.mos
 
+# webgme-docker-worker-manager expects the application in /usr/app.
 WORKDIR /usr/app
-
-# copy app source
-ADD . /usr/app/
-
-# Install the node-modules.
-RUN npm install
-
-# Uncomment this line if webgme-docker-worker-manager is a node_module
-RUN cp /usr/app/node_modules/webgme-docker-worker-manager/dockerworker.js /usr/app/dockerworker.js
-
-# Installing OpenModelica https://openmodelica.org/download/download-linux
-
-RUN for deb in deb deb-src; do echo "$deb http://build.openmodelica.org/apt jessie release"; done | tee /etc/apt/sources.list.d/openmodelica.list
-
-# You will also need to import the GPG key used to sign the releases:
-RUN wget -q http://build.openmodelica.org/apt/openmodelica.asc -O- | apt-key add -
-
-# Then update and install OpenModelica
-RUN apt-get update
-RUN apt-get --assume-yes install openmodelica
-
-# Installs optional Modelica libraries (most have not been tested with OpenModelica)
-# RUN sudo apt --assume-yes install omlib-.*
+COPY . /usr/app/
+RUN npm install --unsafe-perm \
+    && cp /usr/app/node_modules/webgme-docker-worker-manager/dockerworker.js /usr/app/dockerworker.js

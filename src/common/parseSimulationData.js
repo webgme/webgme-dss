@@ -1,20 +1,25 @@
 /*globals*/
 /**
  * Takes the output from OpenModelica simulation and massages and puts into json.
- * FIXME: All variables do not have metadata in _info.json
- * FIXME: and all (due to alias) variables do not have time-series in the csv
- * We'll probably have to parse the xml as well..
+ * Aliases have a time series in the csv but no entry in _info.json; they get a plain entry (kind 'alias').
  * @author pmeijer / https://github.com/pmeijer
  */
 let parse = require('csv-parse/lib/sync');
 let fs = require('fs');
 
+// Kinds of variables that change over time and are worth plotting. OpenModelica 1.27 calls continuous states `state` and their
+// derivatives `derivative`; Boolean, Integer and sampled signals are `discrete`, clocked ones `clocked state`.
+const KINDS_TO_KEEP = {
+    variable: true,
+    state: true,
+    derivative: true,
+    discrete: true,
+    'clocked state': true,
+    'dummy state': true,
+    'dummy derivative': true,
+};
+
 function reduceMetadata(inputData) {
-    let kindsToKep = {
-        variable: true,
-        'dummy state': true,
-        'dummy derivative': true
-    };
     delete inputData.format;
     delete inputData.version;
     delete inputData.equations;
@@ -25,9 +30,7 @@ function reduceMetadata(inputData) {
     Object.keys(vars)
         .sort()
         .forEach(varName => {
-            let kind = vars[varName].kind;
-            //console.log(varName, kind);
-            if (kindsToKep[kind]) {
+            if (KINDS_TO_KEEP[vars[varName].kind] && !varName.startsWith('$')) {
                 delete vars[varName].source;
             } else {
                 delete vars[varName];
@@ -35,13 +38,19 @@ function reduceMetadata(inputData) {
         });
 }
 
-function getTimeSeriesFromFile(filePath, data) {
+function getTimeSeriesFromFile(filePath, data, listed) {
+    listed = listed || new Set(Object.keys(data.variables));
     let csvLines = parse(fs.readFileSync(filePath, 'utf8'), {delimiter:','});
     let timeSeries = {};
     let buckets = [];
     let idxMap = {};
 
     csvLines.shift().forEach((variable, idx) => {
+        // A column without an entry in _info.json is an alias of a variable that has one (such as the current of the
+        // pin of a resistor and the resistor's current); it is kept, so that it can be plotted under its own name.
+        if (variable !== 'time' && !listed.has(variable) && !variable.startsWith('$')) {
+            data.variables[variable] = {kind: 'alias', comment: ''};
+        }
         if (variable === 'time' || data.variables[variable]) {
             idxMap[idx] = buckets.length;
             timeSeries[variable] = [];
@@ -68,12 +77,13 @@ function getTimeSeriesFromFile(filePath, data) {
  */
 function generateInfoFile(fileBasePath, outputFile) {
     let data = JSON.parse(fs.readFileSync(`${fileBasePath}_info.json`, 'utf8'));
+    const listed = new Set(Object.keys(data.variables));
 
     reduceMetadata(data);
-    data.timeSeries = getTimeSeriesFromFile(`${fileBasePath}_res.csv`, data);
+    data.timeSeries = getTimeSeriesFromFile(`${fileBasePath}_res.csv`, data, listed);
 
     outputFile = outputFile || `${fileBasePath}_res.json`;
-    fs.writeFileSync(`${fileBasePath}_res.json`, JSON.stringify(data));
+    fs.writeFileSync(outputFile, JSON.stringify(data));
 
     return outputFile;
 }

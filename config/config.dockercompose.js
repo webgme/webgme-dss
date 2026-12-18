@@ -1,5 +1,5 @@
 /*eslint-env node*/
-let config = require('./config.jmod'),
+let config = require('./config.om'),
     path = require('path');
 
 config.server.port = 8888;

@@ -29,8 +29,8 @@ services:
       - database
       - workers
   mongo:
-    # The MongoDB driver of webgme-engine 2.22 (mongodb 2.2) cannot talk to MongoDB 6 or later.
-    image: mongo:4.4
+    # The MongoDB driver (mongodb 7) supports MongoDB 4.4 to 9.0. Data kept from 4.4 has to be upgraded one major version at a time.
+    image: mongo:8
     # ports:
     #  - 27017:27017
     # volumes:

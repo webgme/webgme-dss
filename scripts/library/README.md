@@ -7,7 +7,7 @@ JSON output has the parts, types, defaults and icons. Last built from 4.1.0 (May
 ```bash
 docker pull openmodelica/openmodelica:v1.27.1-minimal
 git clone --depth 1 --branch v4.1.0 https://github.com/modelica/ModelicaStandardLibrary.git ../msl
-npm install                                      # webgme-engine, adm-zip
+npm install                                      # the studio's own dependencies (webgme-engine brings adm-zip)
 node scripts/library/export.js ../msl            # out/library.json
 node scripts/library/seed.js                     # out/Modelica.webgmex, out/metadata.json
 node scripts/library/examples.js ../msl          # out/Examples.webgmex, out/examples.json

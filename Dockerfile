@@ -6,8 +6,7 @@
 # 2. Build the image
 #     $ docker build -t webgme-server .
 
-# https://github.com/nodejs/docker-node/blob/25f26146ac5b9f74add731b0b078e34411ae5831/8/Dockerfile
-FROM node:dubnium
+FROM node:24
 MAINTAINER Patrik Meijer <patrik.meijer@vanderbilt.edu>
 
 #RUN apt-get update \
@@ -20,8 +19,7 @@ WORKDIR /usr/app
 # copy app source
 ADD . /usr/app/
 
-# Install node-modules (fixme: we should not run as sudo)
-RUN npm install --unsafe-perm
+RUN npm ci --no-audit --no-fund
 RUN npm run webpack
 
 CMD ["npm", "start"]

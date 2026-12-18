@@ -65,7 +65,7 @@ Build images and start containers:
 docker-compose up -d
 ```
 
-MongoDB is pinned to 4.4: the driver of webgme-engine 2.22 cannot talk to MongoDB 6 or later.
+The compose file uses MongoDB 8; the driver supports MongoDB 4.4 to 9.0.
 Note that with the supplied compose files database files and artifacts are persisted
 inside the containers, so launching a new container will wipe out the files.
 
@@ -73,7 +73,9 @@ inside the containers, so launching a new container will wipe out the files.
 
 #### Dependencies
 To run the server application on a local machine first install nodejs and mongodb
- - The dependencies in `package-lock.json` date from 2018 and run on Node 10 (`nvm install 10`); newer Node versions are not tested.
+ - Node 24 (`nvm install 24`, see `.nvmrc`). Node 26 does not work yet: webgme-engine 2.34 loads `buffer-equal-constant-time`,
+   which needs `SlowBuffer`, removed in Node 25.
+ - `npm install` runs only the install scripts listed in `allowScripts` of `package.json` (npm 11): webgme-engine's is needed.
  - For windows downloading the LTS from [nodejs.org](https://nodejs.org/en/) is a viable solution for linux [nvm](https://github.com/creationix/nvm) is recommended.
  - WebGME uses mongodb as model storage and works well with the [community-edition](https://www.mongodb.com/download-center#community).
  - In addition you'll need [git](https://git-scm.com/) to clone this repo and for installing some of the node_modules.
@@ -94,6 +96,8 @@ Secondly build the front-end application
 ```
 npm run webpack
 ```
+Use `npm run webpack`, not `npx webpack`: the script turns off webpack-cli 3's compile cache, which cannot load the `.mjs`
+files of some current dependencies.
 
 Start mongod locally at the default port (27017) by default the models will be put inside `multi` you can configure this
 in `./config/config.default.js` which is the [configuration for webgme](https://github.com/webgme/webgme-engine/blob/master/config/README.md).

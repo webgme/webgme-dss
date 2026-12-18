@@ -162,7 +162,8 @@ define([
 
         function callSimulationScript(modelName, atOutput) {
             let deferred = Q.defer(),
-                options = {cwd: simOutputDir, shell: true},
+                // The shell is needed only on Windows, to expand %OPENMODELICAHOME%.
+                options = {cwd: simOutputDir, shell: os.platform().indexOf('win') === 0},
                 command = 'omc',
                 args = [
                     'simulate.mos'

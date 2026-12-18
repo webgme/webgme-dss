@@ -8,9 +8,9 @@
 FROM openmodelica/openmodelica:v1.27.1-minimal
 
 # The studio's dependencies are those of 2018 (package-lock.json) and run on Node 10. Raise this with them.
-ARG NODE_VERSION=10.24.1
+ARG NODE_VERSION=24.24.0
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl git python2 \
+    && apt-get install -y --no-install-recommends ca-certificates curl git xz-utils \
     && rm -rf /var/lib/apt/lists/* \
     && curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz | tar -xJ -C /usr/local --strip-components=1
 
@@ -29,5 +29,5 @@ RUN mkdir -p $OPENMODELICALIBRARY \
 # webgme-docker-worker-manager expects the application in /usr/app.
 WORKDIR /usr/app
 COPY . /usr/app/
-RUN npm install --unsafe-perm \
+RUN npm ci --no-audit --no-fund \
     && cp /usr/app/node_modules/webgme-docker-worker-manager/dockerworker.js /usr/app/dockerworker.js

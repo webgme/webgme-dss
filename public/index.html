@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="theme-color" content="#000000">
     <meta id="mounted-path" content="<%=mountedPath%>"/>
+    <!-- Relative URLs, such as the modules webgme-engine loads by path (common/util/rust/sha1), resolve from the server's root, not /p/owner/. -->
+    <base href="<%=mountedPath%>/">
     <!--
       manifest.json provides metadata used when your web app is added to the
       homescreen on Android. See https://developers.google.com/web/fundamentals/engage-and-retain/web-app-manifest/
